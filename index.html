@@ -289,7 +289,7 @@ function addName(){
   var x = tidy($("nameIn").value);
   if (!x) { say("Type a name first.", true); return; }
   if (state.names.length >= MAXN) { say("That's the most names (" + MAXN + ").", true); return; }
-  if (idx(x) >= 0) { say(x + " is already in. Add a surname or initial to tell them apart.", true); return; }
+  if (idx(x) >= 0) { say(state.names[idx(x)] + " is already in. Add a surname or initial to tell them apart.", true); return; }
   state.names.push(x); $("nameIn").value = ""; save(); say("Added " + x + "."); render(); $("nameIn").focus();
 }
 function removeName(i){
