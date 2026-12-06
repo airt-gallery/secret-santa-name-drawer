@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="airt-id" content="secret-santa-name-drawer">
+<meta name="airt-version" content="1.0">
+<title>Secret Santa name drawer</title>
+<style>
+:root{--sea:#0b6e99;--deep:#08506f;--sand:#fff6e0;--gum:#2e7d4f;--coral:#d9472b;--sun:#ffc93c;--ink:#1f2a30;--muted:#5d6b72;--line:#ecd9ad;--card:#fff}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--sand);font-size:16px;line-height:1.4;-webkit-text-size-adjust:100%}
+.wrap{max-width:640px;margin:0 auto;padding:0 12px 40px}
+header.top{background:var(--sea);color:#fff;padding:16px 14px 14px;border-bottom:6px solid var(--sun);text-align:center}
+header.top h1{margin:0;font-size:24px;line-height:1.2}
+header.top p{margin:6px 0 0;font-size:15px;opacity:.95}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;margin-top:14px}
+h2{font-size:19px;margin:0 0 8px;color:var(--deep)}
+.small{font-size:14px;color:var(--muted);margin:6px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:stretch}
+.row .grow{flex:1 1 160px;min-width:0}
+input[type=text],select{width:100%;min-height:48px;font:inherit;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink)}
+input[type=text]:focus,select:focus{outline:3px solid var(--sun);outline-offset:1px}
+button.b{min-height:48px;min-width:48px;padding:8px 16px;border-radius:10px;border:2px solid var(--gum);background:#fff;color:var(--gum);font:inherit;font-weight:700;cursor:pointer}
+button.b.main{background:var(--gum);color:#fff}
+button.b.big{width:100%;font-size:20px;min-height:58px}
+button.b.warn{border-color:var(--coral);color:var(--coral)}
+button.b.warn.armed{background:var(--coral);color:#fff}
+button.b:disabled{opacity:.5;cursor:default}
+ul.list{list-style:none;margin:10px 0 0;padding:0}
+ul.list li{display:flex;align-items:center;gap:8px;padding:6px 0 6px 10px;border-top:1px solid var(--line)}
+ul.list li:first-child{border-top:0}
+ul.list li .nm{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+ul.list li button{min-height:44px;padding:6px 12px;font-size:15px}
+.count{font-weight:700;color:var(--deep)}
+.msg{min-height:22px;margin:10px 0 0;font-weight:600;color:var(--gum)}
+.msg.err{color:var(--coral);background:#fdece8;border-left:6px solid var(--coral);padding:8px 10px;border-radius:8px}
+.locked{background:#e9f4f9;border-left:6px solid var(--sea);padding:8px 10px;border-radius:8px;font-size:15px}
+.who{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+@media (min-width:600px){.who{grid-template-columns:repeat(3,1fr)}}
+.who button{min-height:64px;border-radius:12px;border:2px solid var(--sea);background:#fff;color:var(--deep);font:inherit;font-weight:700;font-size:18px;padding:6px 8px;cursor:pointer;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.who button .s{font-size:13px;font-weight:600;color:var(--muted)}
+.who button.seen{background:#eef6ef;border-color:var(--gum);color:var(--gum)}
+.who button.seen .s{color:var(--gum)}
+.who button.armed{background:var(--sun);border-color:#c99700;color:#3a2a00}
+.who button.armed .s{color:#3a2a00}
+.done{background:var(--gum);color:#fff;border-radius:12px;padding:12px;text-align:center;font-weight:700;font-size:18px;margin-top:12px}
+.cover{position:fixed;inset:0;background:var(--deep);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;z-index:5;overflow:auto}
+.cover .in{max-width:460px;width:100%;text-align:center}
+.cover h2{color:#fff;font-size:24px;margin:0 0 10px;overflow-wrap:anywhere}
+.cover p{font-size:17px;margin:8px 0}
+.cover .target{font-size:44px;font-weight:800;color:var(--sun);margin:14px 0 18px;overflow-wrap:anywhere;line-height:1.15}
+.cover button.b{width:100%;margin-top:10px;font-size:19px;min-height:58px;border-color:#fff;background:#fff;color:var(--deep)}
+.cover button.b.main{background:var(--sun);border-color:var(--sun);color:#3a2a00}
+.cover button.b.ghost{background:transparent;color:#fff}
+.grown{border-style:dashed}
+.foot{margin-top:18px;font-size:13px;color:var(--muted);text-align:center}
+@media print{body *{visibility:hidden}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Secret Santa name drawer</h1>
+  <p>Draw names in secret on one phone. Nobody gets themselves.</p>
+</header>
+<main class="wrap">
+  <section id="setup">
+    <div class="card">
+      <h2>1. Who's in?</h2>
+      <div class="row">
+        <input class="grow" type="text" id="nameIn" maxlength="30" autocomplete="off" placeholder="Type a name" aria-label="Name">
+        <button class="b main" id="addName" type="button">Add</button>
+      </div>
+      <p class="small"><span class="count" id="nameCount">0 names</span> · you need at least 3.</p>
+      <ul class="list" id="names" aria-label="Names"></ul>
+    </div>
+    <div class="card">
+      <h2>2. Can't-draw pairs (optional)</h2>
+      <p class="small">For example couples, or people who already swap presents. A pair works both ways: neither draws the other.</p>
+      <div class="row">
+        <select class="grow" id="pairA" aria-label="First person"></select>
+        <select class="grow" id="pairB" aria-label="Second person"></select>
+      </div>
+      <div class="row"><button class="b" id="addPair" type="button">Add pair</button></div>
+      <ul class="list" id="pairs" aria-label="Can't-draw pairs"></ul>
+    </div>
+    <div class="card">
+      <h2>3. Draw</h2>
+      <p class="small">The whole draw is done at once, in secret. Nobody sees it until it's their turn.</p>
+      <button class="b main big" id="draw" type="button">Draw names</button>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section id="pass" hidden>
+    <div class="card">
+      <h2>Pass the phone</h2>
+      <p class="small">Hand the phone to each person in turn. They tap their own name, look, then hide it before passing the phone on.</p>
+      <p class="count" id="seenCount"></p>
+      <div class="who" id="who"></div>
+      <div class="done" id="allDone" hidden>Everyone has their person. Happy shopping, and Merry Christmas!</div>
+      <p class="msg" id="passMsg" aria-live="polite"></p>
+    </div>
+    <div class="card">
+      <h2>This draw</h2>
+      <p class="locked" id="drawInfo"></p>
+      <p class="small">Names and pairs are locked while a draw is on. To change them, start a new draw below.</p>
+    </div>
+  </section>
+
+  <section class="card grown" id="grown">
+    <h2>For the organiser</h2>
+    <div class="row"><button class="b warn" id="redraw" type="button" hidden>Start a new draw</button><button class="b warn" id="reset" type="button">Clear everything</button></div>
+    <p class="small">Each button needs two taps, so nobody clears the draw by accident.</p>
+    <p class="small">Saved on this device only. Nothing is sent anywhere. The draw is kept in this browser, so the organiser keeps the phone between turns.</p>
+  </section>
+  <p class="foot">AiRT Official · Secret Santa name drawer · v1.0 · github.com/airt-gallery</p>
+</main>
+
+<div class="cover" id="cover" hidden role="dialog" aria-modal="true" aria-labelledby="cvTitle">
+  <div class="in">
+    <div id="cvAsk">
+      <h2 id="cvTitle"></h2>
+      <p>Make sure nobody else can see the screen.</p>
+      <button class="b main" id="cvShow" type="button">Show my person</button>
+      <button class="b ghost" id="cvBack" type="button">Not me, go back</button>
+    </div>
+    <div id="cvShown" hidden>
+      <p id="cvFor"></p>
+      <div class="target" id="cvName"></div>
+      <p>Keep it secret! Remember the name, then hide it.</p>
+      <button class="b main" id="cvHide" type="button">Hide it and pass the phone</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var KEY = "secret-santa-name-drawer-data";
+var MAXN = 30, MAXLEN = 30;
+var state = fresh();
+var cur = -1;          // person on the reveal cover
+var armed = {};        // two-tap buttons
+var seed = null;       // test hook: SecretSanta.seed(7)
+
+function $(id){ return document.getElementById(id); }
+function fresh(){ return {v: 1, names: [], pairs: [], draw: null}; }
+function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function tidy(s){ return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, MAXLEN); }
+function same(a, b){ return a.toLocaleLowerCase("en-AU") === b.toLocaleLowerCase("en-AU"); }
+function idx(name){ for (var i = 0; i < state.names.length; i++) if (same(state.names[i], name)) return i; return -1; }
+function andList(a){ return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
+
+// ---- random numbers: the browser's own secure random, or a fixed seed for tests and videos ----
+function rng(){
+  if (seed !== null) { seed = (seed + 0x6D2B79F5) | 0; var t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  if (window.crypto && crypto.getRandomValues) { var u = new Uint32Array(1); crypto.getRandomValues(u); return u[0] / 4294967296; }
+  return Math.random();
+}
+function shuffle(a){ for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+// ---- the rules: who may draw whom ----
+function allowedLists(n, pairs){
+  var ban = {};
+  pairs.forEach(function(p){ ban[p[0] + "," + p[1]] = 1; ban[p[1] + "," + p[0]] = 1; });
+  var can = [];
+  for (var i = 0; i < n; i++) { can.push([]); for (var j = 0; j < n; j++) if (j !== i && !ban[i + "," + j]) can[i].push(j); }
+  return can;
+}
+function valid(to, can){
+  if (!Array.isArray(to) || to.length !== can.length) return false;
+  var used = {};
+  for (var i = 0; i < to.length; i++) {
+    if (typeof to[i] !== "number" || can[i].indexOf(to[i]) < 0 || used[to[i]]) return false;
+    used[to[i]] = 1;
+  }
+  return true;
+}
+// Solve the whole draw at once. 1) Shuffle and check (every fair draw equally likely). 2) If the rules are tight,
+// match people one by one, swapping earlier picks when needed. If even that fails, the rules can't work: report who is stuck.
+function solve(n, pairs){
+  var can = allowedLists(n, pairs), i;
+  for (i = 0; i < n; i++) if (!can[i].length) return {ok: false, stuck: [i], from: []};
+  var base = []; for (i = 0; i < n; i++) base.push(i);
+  for (var tries = 0; tries < 4000; tries++) { var p = shuffle(base.slice()); if (valid(p, can)) return {ok: true, to: p}; }
+  var owner = new Array(n).fill(-1), order = shuffle(base.slice());
+  var lists = can.map(function(l){ return shuffle(l.slice()); });
+  for (var k = 0; k < n; k++) {
+    var g = order[k], seenG = {}, seenR = {};
+    var tryG = function(x){
+      seenG[x] = 1;
+      for (var q = 0; q < lists[x].length; q++) {
+        var r = lists[x][q]; if (seenR[r]) continue; seenR[r] = 1;
+        if (owner[r] < 0 || tryG(owner[r])) { owner[r] = x; return true; }
+      }
+      return false;
+    };
+    if (!tryG(g)) {
+      return {ok: false, stuck: Object.keys(seenG).map(Number).sort(function(a, b){ return a - b; }),
+              from: Object.keys(seenR).map(Number).sort(function(a, b){ return a - b; })};
+    }
+  }
+  var to = new Array(n); for (i = 0; i < n; i++) to[owner[i]] = i;
+  return {ok: true, to: to};
+}
+function stuckMessage(res, names){
+  var who = res.stuck.map(function(i){ return names[i]; });
+  if (!res.from.length) return "Nobody is left for " + who[0] + " to draw. Remove one of " + who[0] + "'s can't-draw pairs, or add another name.";
+  var from = res.from.map(function(i){ return names[i]; });
+  return andList(who) + " can only draw from " + from.length + (from.length === 1 ? " person" : " people") + " between them (" + andList(from) + "), so there's no fair draw. Remove a can't-draw pair, or add another name.";
+}
+
+// ---- saving (this device only) ----
+function clean(raw){
+  var s = fresh();
+  if (!raw || typeof raw !== "object") return s;
+  if (Array.isArray(raw.names)) raw.names.forEach(function(x){
+    if (typeof x !== "string") return; x = tidy(x);
+    if (x && s.names.length < MAXN && !s.names.some(function(y){ return same(x, y); })) s.names.push(x);
+  });
+  var n = s.names.length;
+  if (Array.isArray(raw.pairs)) raw.pairs.forEach(function(p){
+    if (!Array.isArray(p) || p.length !== 2) return;
+    var a = p[0], b = p[1];
+    if ([a, b].some(function(v){ return typeof v !== "number" || v % 1 !== 0 || v < 0 || v >= n; }) || a === b) return;
+    if (a > b) { var t = a; a = b; b = t; }
+    if (!s.pairs.some(function(q){ return q[0] === a && q[1] === b; })) s.pairs.push([a, b]);
+  });
+  var d = raw.draw;
+  if (d && typeof d === "object" && n >= 3 && valid(d.to, allowedLists(n, s.pairs))) {
+    var seen = s.names.map(function(_, i){ return !!(Array.isArray(d.seen) && d.seen[i] === true); });
+    s.draw = {to: d.to.slice(), seen: seen};
+  }
+  return s;
+}
+function load(){ var raw = null; try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) { raw = null; } state = clean(raw); }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+// ---- screens ----
+function say(t, err){ var m = $("msg"); m.textContent = t || ""; m.className = "msg" + (err ? " err" : ""); }
+function fillSelect(sel, keep){
+  while (sel.firstChild) sel.removeChild(sel.firstChild);
+  var o = el("option", null, "Choose a name"); o.value = ""; sel.appendChild(o);
+  state.names.forEach(function(nm, i){ var x = el("option", null, nm); x.value = String(i); sel.appendChild(x); });
+  if (keep !== "" && keep != null && Number(keep) < state.names.length) sel.value = keep;
+}
+function render(){
+  var drawn = !!state.draw, n = state.names.length;
+  $("setup").hidden = drawn; $("pass").hidden = !drawn; $("redraw").hidden = !drawn;
+  // names
+  var ul = $("names"); while (ul.firstChild) ul.removeChild(ul.firstChild);
+  state.names.forEach(function(nm, i){
+    var li = el("li"); li.appendChild(el("span", "nm", nm));
+    var b = el("button", "b warn rm", "Remove"); b.type = "button"; b.setAttribute("data-i", i); b.setAttribute("aria-label", "Remove " + nm);
+    b.addEventListener("click", function(){ removeName(i); }); li.appendChild(b); ul.appendChild(li);
+  });
+  $("nameCount").textContent = n + (n === 1 ? " name" : " names");
+  $("addName").disabled = n >= MAXN; $("nameIn").disabled = n >= MAXN;
+  // pairs
+  var a = $("pairA").value, bb = $("pairB").value;
+  fillSelect($("pairA"), a); fillSelect($("pairB"), bb);
+  var pl = $("pairs"); while (pl.firstChild) pl.removeChild(pl.firstChild);
+  state.pairs.forEach(function(p, k){
+    var li = el("li"); li.appendChild(el("span", "nm", state.names[p[0]] + " and " + state.names[p[1]] + " won't draw each other"));
+    var b = el("button", "b warn rmp", "Remove"); b.type = "button"; b.setAttribute("data-k", k);
+    b.addEventListener("click", function(){ state.pairs.splice(k, 1); save(); say("Pair removed."); render(); }); li.appendChild(b); pl.appendChild(li);
+  });
+  $("addPair").disabled = n < 2;
+  // pass the phone
+  var who = $("who"); while (who.firstChild) who.removeChild(who.firstChild);
+  if (drawn) {
+    var looked = 0;
+    state.names.forEach(function(nm, i){
+      var seen = state.draw.seen[i]; if (seen) looked++;
+      var b = el("button", seen ? "seen" : null); b.type = "button"; b.setAttribute("data-i", i);
+      b.appendChild(el("span", null, nm)); b.appendChild(el("span", "s", seen ? "\u2713 Has looked" : "Tap to see yours"));
+      b.addEventListener("click", function(){ tapWho(i, b); }); who.appendChild(b);
+    });
+    $("seenCount").textContent = looked + " of " + n + " have looked";
+    $("allDone").hidden = looked < n;
+    $("drawInfo").textContent = n + " names" + (state.pairs.length ? ", " + state.pairs.length + " can't-draw " + (state.pairs.length === 1 ? "pair" : "pairs") : ", no can't-draw pairs") + ". Nobody has drawn themselves" + (state.pairs.length ? ", and no pair has drawn each other." : ".");
+  }
+}
+function addName(){
+  var x = tidy($("nameIn").value);
+  if (!x) { say("Type a name first.", true); return; }
+  if (state.names.length >= MAXN) { say("That's the most names (" + MAXN + ").", true); return; }
+  if (idx(x) >= 0) { say(x + " is already in. Add a surname or initial to tell them apart.", true); return; }
+  state.names.push(x); $("nameIn").value = ""; save(); say("Added " + x + "."); render(); $("nameIn").focus();
+}
+function removeName(i){
+  var nm = state.names[i];
+  state.names.splice(i, 1);
+  state.pairs = state.pairs.filter(function(p){ return p[0] !== i && p[1] !== i; }).map(function(p){ return p.map(function(v){ return v > i ? v - 1 : v; }); });
+  save(); say("Removed " + nm + "."); render();
+}
+function addPair(){
+  var a = $("pairA").value, b = $("pairB").value;
+  if (a === "" || b === "") { say("Choose two names for the pair.", true); return; }
+  a = Number(a); b = Number(b);
+  if (a === b) { say("Choose two different names.", true); return; }
+  if (a > b) { var t = a; a = b; b = t; }
+  if (state.pairs.some(function(p){ return p[0] === a && p[1] === b; })) { say("That pair is already in.", true); return; }
+  state.pairs.push([a, b]); save(); say("Added: " + state.names[a] + " and " + state.names[b] + " won't draw each other."); $("pairA").value = ""; $("pairB").value = ""; render();
+}
+function doDraw(){
+  var n = state.names.length;
+  if (n < 3) { say("Add at least 3 names to draw.", true); return; }
+  var res = solve(n, state.pairs);
+  if (!res.ok) { say(stuckMessage(res, state.names), true); return; }
+  state.draw = {to: res.to, seen: state.names.map(function(){ return false; })};
+  save(); say(""); $("passMsg").textContent = "Names drawn. Pass the phone to the first person."; render(); window.scrollTo(0, 0);
+}
+function tapWho(i, b){
+  if (state.draw.seen[i] && !armed["w" + i]) {
+    disarmAll(); armed["w" + i] = setTimeout(disarmAll, 5000);
+    b.classList.add("armed"); b.lastChild.textContent = "Tap again to look again";
+    $("passMsg").textContent = state.names[i] + " has already looked. Only " + state.names[i] + " should look again.";
+    return;
+  }
+  disarmAll(); openCover(i);
+}
+function openCover(i){
+  cur = i; $("cvTitle").textContent = "Is this " + state.names[i] + " holding the phone?";
+  $("cvAsk").hidden = false; $("cvShown").hidden = true; $("cvName").textContent = ""; $("cover").hidden = false; $("cvShow").focus();
+}
+function showPerson(){
+  if (cur < 0 || !state.draw) return;
+  $("cvFor").textContent = state.names[cur] + ", you're buying a present for";
+  $("cvName").textContent = state.names[state.draw.to[cur]];
+  $("cvAsk").hidden = true; $("cvShown").hidden = false; $("cvHide").focus();
+}
+function hideCover(){
+  if (cur < 0) return;
+  var looked = !$("cvShown").hidden;
+  if (looked && state.draw) { state.draw.seen[cur] = true; save(); }
+  $("passMsg").textContent = looked ? "Hidden. Pass the phone to the next person." : "";
+  $("cvName").textContent = ""; $("cvFor").textContent = ""; $("cover").hidden = true; cur = -1; render();
+}
+function twoTap(id, label, armedLabel, fn){
+  var b = $(id);
+  if (!armed[id]) { disarmAll(); armed[id] = setTimeout(disarmAll, 5000); b.classList.add("armed"); b.textContent = armedLabel; return; }
+  disarmAll(); fn();
+}
+function disarmAll(){
+  Object.keys(armed).forEach(function(k){ clearTimeout(armed[k]); }); armed = {};
+  $("redraw").classList.remove("armed"); $("redraw").textContent = "Start a new draw";
+  $("reset").classList.remove("armed"); $("reset").textContent = "Clear everything";
+  [].forEach.call(document.querySelectorAll(".who button.armed"), function(b){ b.classList.remove("armed"); b.lastChild.textContent = "\u2713 Has looked"; });
+}
+
+$("addName").addEventListener("click", addName);
+$("nameIn").addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); addName(); } });
+$("addPair").addEventListener("click", addPair);
+$("draw").addEventListener("click", doDraw);
+$("cvShow").addEventListener("click", showPerson);
+$("cvBack").addEventListener("click", hideCover);
+$("cvHide").addEventListener("click", hideCover);
+$("redraw").addEventListener("click", function(){ twoTap("redraw", "Start a new draw", "Tap again to start a new draw", function(){
+  state.draw = null; save(); $("passMsg").textContent = ""; say("The old draw is cleared. Names and pairs are kept. Change them if you like, then draw again."); render(); }); });
+$("reset").addEventListener("click", function(){ twoTap("reset", "Clear everything", "Tap again to clear everything", function(){
+  state = fresh(); save(); $("passMsg").textContent = ""; say("Everything is cleared."); render(); }); });
+// If the phone is switched off or the app is left while a name is showing, hide it.
+document.addEventListener("visibilitychange", function(){ if (document.hidden && !$("cover").hidden) hideCover(); });
+
+window.SecretSanta = {
+  seed: function(n){ seed = (n == null) ? null : (n | 0); },
+  solve: function(n, pairs){ return solve(n, pairs || []); },
+  state: function(){ return JSON.parse(JSON.stringify(state)); },
+  load: function(){ load(); render(); }
+};
+load(); render();
+})();
+</script>
+</body>
+</html>
